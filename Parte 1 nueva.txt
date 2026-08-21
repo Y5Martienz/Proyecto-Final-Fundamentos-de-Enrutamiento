@@ -1,0 +1,316 @@
+Parte 1 nueva
+
+SMC1
+=====================
+
+enable
+configure terminal
+
+hostname SMC1
+
+banner motd #Marcos Antonio Martinez - Matricula 2025-0855#
+
+enable secret Cisco123
+
+service password-encryption
+
+username Admin privilege 15 secret Cisco123
+username 2025-0855 privilege 15 secret Cisco123
+
+ip domain-name itla.local
+
+crypto key generate rsa
+
+ip ssh version 2
+
+line vty 0 4
+login local
+transport input ssh
+
+ip routing
+
+vlan 2
+name SERVIDORES
+
+vlan 3
+name EMPLEADOS
+
+vlan 4
+name FINANZAS
+
+vlan 5
+name TI
+
+vlan 6
+name WIFI
+
+vlan 7
+name NATIVA
+
+exit
+
+int vlan 2
+ip add 08.55.74.129 255.255.255.128
+ip helper-address 08.55.75.97
+no sh
+
+int vlan 3
+ip add 08.55.74.1 255.255.255.128
+ip helper-address 08.55.75.97
+no sh
+
+int vlan 4
+ip add 08.55.75.1 255.255.255.224
+ip helper-address 08.55.75.97
+no sh
+
+int vlan 5
+ip add 08.55.75.65 255.255.255.224
+ip helper-address 08.55.75.97
+no sh
+
+int vlan 6
+ip add 08.55.72.1 255.255.254.0
+ip helper-address 08.55.75.97
+no sh
+
+exit
+
+int gig1/1/1
+no switchport
+ip add 08.55.75.98 255.255.255.252
+no sh
+
+exit
+
+int port-channel 2
+sw mo tru
+sw tru native vlan 7
+sw tru allowed vlan 2,3,4,5,6,7
+sw nonegotiate
+no sh
+
+int ra gig1/0/22-23
+sw mo tru
+sw tru native vlan 7
+sw tru allowed vlan 2,3,4,5,6,7
+sw nonegotiate
+channel-group 2 mode active
+
+exit
+
+int gi1/0/24
+sw mo tru
+sw tru native vlan 7
+sw tru allowed vlan 6,7
+sw nonegotiate
+no sh
+
+exit
+
+ip route 0.0.0.0 0.0.0.0 08.55.75.97
+
+end
+
+wr
+
+sho ip interface brief
+show interfaces trunk
+show etherchannel summary
+
+============================
+R1
+============================
+
+ena
+conf t
+
+hostname R1
+
+banner motd #Marcos Antonio Martinez - Matricula 2025-0855#
+
+int gig0/0/0
+ip add 08.55.75.102 255.255.255.252
+no sh
+exit
+
+int gig0/0
+no ip address
+no sh
+exit
+
+int gig0/0.300
+encapsulation dot1Q 300
+ip add 08.55.64.2 255.255.248.0
+standby 30 ip 08.55.64.1
+standby 30 priority 110
+standby 30 preempt
+ip helper-address 08.55.75.101
+exit
+
+int gig0/0.500
+encapsulation dot1Q 500
+ip add 08.55.75.34 255.255.255.224
+standby 50 ip 08.55.75.33
+standby 50 priority 110
+standby 50 preempt
+ip helper-address 08.55.75.101
+exit
+
+int gig0/0.999
+encapsulation dot1Q 999 native
+no ip address
+exit
+
+ip route 0.0.0.0 0.0.0.0 08.55.75.101
+
+end
+
+wr
+
+show standby brief
+show ip interface brief
+show ip route
+
+========================
+R2
+========================
+
+
+ena
+conf t
+
+hostname R2
+
+banner motd #ACCESO SOLO AUTORIZADO - Marcos Antonio Martinez - 2025-0855#
+
+int gig0/1/0
+ip add 08.55.75.106 255.255.255.252
+no sh
+exit
+
+int gig0/1
+no ip address
+no sh
+exit
+
+int gig0/1.300
+encapsulation dot1Q 300
+ip add 08.55.64.3 255.255.248.0
+standby 30 ip 08.55.64.1
+standby 30 priority 120
+standby 30 preempt
+ip helper-address 08.55.75.105
+exit
+
+int gig0/1.500
+encapsulation dot1Q 500
+ip add 08.55.75.35 255.255.255.224
+standby 50 ip 08.55.75.33
+standby 50 priority 120
+standby 50 preempt
+ip helper-address 08.55.75.105
+exit
+
+int gig0/1.999
+encapsulation dot1Q 999 native
+no ip address
+exit
+
+ip route 0.0.0.0 0.0.0.0 08.55.75.105
+
+end
+
+wr
+
+show standby brief
+
+=========================
+R3
+=========================
+
+
+ena
+conf t
+
+hostname R3DHCP
+
+banner motd #ACCESO SOLO AUTORIZADO - Marcos Antonio Martinez - 2025-0855#
+
+int gig0/0/0
+ip add 08.55.75.101 255.255.255.252
+no sh
+exit
+
+int gig0/1/0
+ip add 08.55.75.105 255.255.255.252
+no sh
+exit
+
+int gig0/2/0
+ip add 08.55.75.97 255.255.255.252
+no sh
+exit
+
+ip dhcp excluded-address 08.55.74.1
+ip dhcp excluded-address 08.55.75.1
+ip dhcp excluded-address 08.55.75.65
+ip dhcp excluded-address 08.55.72.1 08.55.72.2
+ip dhcp excluded-address 08.55.64.1 08.55.64.3
+ip dhcp excluded-address 08.55.75.33 08.55.75.35
+
+ip dhcp pool FINANZAS
+network 08.55.75.0 255.255.255.224
+default-router 08.55.75.1
+dns-server 08.55.74.131
+exit
+
+ip dhcp pool TI
+network 08.55.75.64 255.255.255.224
+default-router 08.55.75.65
+dns-server 08.55.74.131
+exit
+
+ip dhcp pool WIFI
+network 08.55.72.0 255.255.254.0
+default-router 08.55.72.1
+dns-server 08.55.74.131
+exit
+
+ip dhcp pool ACADEMICOS
+network 08.55.75.32 255.255.255.224
+default-router 08.55.75.33
+dns-server 08.55.74.131
+exit
+
+ip dhcp pool DOCENTES_ESTUDIANTES
+network 08.55.64.0 255.255.248.0
+default-router 08.55.64.1
+dns-server 08.55.74.131
+exit
+
+ip dhcp pool EMPLEADOS
+network 08.55.74.0 255.255.255.224
+default-router 08.55.74.1
+dns-server 08.55.74.131
+exit
+
+ip route 08.55.74.128 255.255.255.128 08.55.75.98
+ip route 08.55.74.0 255.255.255.224 08.55.75.98
+ip route 08.55.75.0 255.255.255.224 08.55.75.98
+ip route 08.55.75.64 255.255.255.224 08.55.75.98
+ip route 08.55.72.0 255.255.254.0 08.55.75.98
+
+ip route 08.55.64.0 255.255.248.0 08.55.75.106
+ip route 08.55.75.32 255.255.255.224 08.55.75.106
+
+ip route 08.55.64.0 255.255.248.0 08.55.75.102 5
+ip route 08.55.75.32 255.255.255.224 08.55.75.102 5
+
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+
+end
+
+wr
+
+show ip interface brief
